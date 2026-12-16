@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is [henry701's](https://github.com/henry701) personal fork of OpenCode V2. It tracks [upstream OpenCode](https://github.com/anomalyco/opencode) and will have custom features added over time. GitHub Actions workflows are intentionally disabled on this fork.
+
 <p align="center">
   <a href="https://opencode.ai">
     <picture>
