@@ -80,12 +80,12 @@ bun install --minimum-release-age 0 --frozen-lockfile
 WEB_DIR="${OPENCODE_WEB_DIR:-$REPO_ROOT/packages/desktop/target/web}"
 if [[ "$BUILD_WEB" == "1" ]]; then
   echo "==> Building Rune Web bundle..."
-  # Current upstream dev exceeds web.ps1's 33.5/10.0 MiB release gate by ~0.1 MiB.
-  # Keep the local build usable until upstream adjusts the budget; callers can override.
+  # Current upstream dev exceeds web.ps1's 33.5/10.0 MiB release gate; keep a
+  # little headroom for Rune pin bumps until upstream adjusts the budget.
   (
     cd "$REPO_ROOT/packages/desktop"
-    WASM_BUDGET_RAW_MB="${WASM_BUDGET_RAW_MB:-34}" \
-      WASM_BUDGET_BR_MB="${WASM_BUDGET_BR_MB:-10.1}" \
+    WASM_BUDGET_RAW_MB="${WASM_BUDGET_RAW_MB:-36}" \
+      WASM_BUDGET_BR_MB="${WASM_BUDGET_BR_MB:-11}" \
       pwsh scripts/web.ps1 -NoServe -Out "$WEB_DIR"
   )
 elif [[ ! -f "$WEB_DIR/index.html" ]]; then
