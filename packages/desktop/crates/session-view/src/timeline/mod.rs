@@ -264,7 +264,7 @@ struct TimelineVirtualEnv {
     row_ctx: stamp_cache::TimelineRowCtx,
     pal: Pal,
     sticky: f32,
-    layout: u64,
+    layout: row_height::LayoutInfo,
     est: Option<(f32, Option<Box<str>>)>,
 }
 
@@ -408,7 +408,7 @@ fn timeline_inner<S: TimelineHost>(
             row_ctx,
             pal: *p,
             sticky,
-            layout,
+            layout: layout_info,
             est,
         });
         let (env_vis, env_key, env_row, env_h) = (
@@ -462,7 +462,7 @@ fn timeline_inner<S: TimelineHost>(
                             &env_row.focus_key,
                             highlighted,
                             &chrome::VirtualRowHooks {
-                                find_row_version: &|k| s.find_row_version(k),
+                                find_row_version: &|_| r.host_version(s, &t.session),
                                 stamp_lookup: &|find_ver| {
                                     stamp_cache::lookup(
                                         s,

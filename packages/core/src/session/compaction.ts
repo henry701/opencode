@@ -346,7 +346,12 @@ export const layer = Layer.effect(
       if (context.model.compaction?.type === "native") return
       const anchor = context.messages.findLast((message) => message.type === "assistant")
       if (!anchor?.tokens || !hasMeasuredPrompt(anchor, context.model.ref)) return
-      if (anchor.model.id !== context.model.ref.id || anchor.model.variant !== context.model.ref.variant) return
+      if (
+        anchor.model.providerID !== context.model.ref.providerID ||
+        anchor.model.id !== context.model.ref.id ||
+        anchor.model.variant !== context.model.ref.variant
+      )
+        return
       if (!(yield* flags.enabled("idle_compaction"))) return
       const prompt = promptTokens(anchor.tokens)
       const minContext = state.get().idleMinContext
@@ -526,7 +531,12 @@ export const layer = Layer.effect(
         precomputed.delete(sessionID)
       }
       // After a model switch nothing is cached for the new model yet; wait until its first response has written it.
-      if (anchor.model.id !== context.model.ref.id || anchor.model.variant !== context.model.ref.variant) return
+      if (
+        anchor.model.providerID !== context.model.ref.providerID ||
+        anchor.model.id !== context.model.ref.id ||
+        anchor.model.variant !== context.model.ref.variant
+      )
+        return
       // The same once the latest response is older than the cache lifetime, as when the user comes back from a
       // break: the summary would write the whole prefix again, at the same time as the next request.
       const expires =

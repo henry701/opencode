@@ -35,6 +35,11 @@ impl TabBreaks {
         self.items.len()
     }
 
+    pub(crate) fn horizontal_space(&self) -> f32 {
+        // Rune charges the measured width and one 6 pt gap for each horizontal break.
+        self.meta.iter().flatten().map(|&(_, bits)| f32::from_bits(bits) + 6.0).sum()
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
@@ -365,6 +370,7 @@ pub(super) fn item<'a>(
     hide_avatar: bool,
     label: Option<String>,
     shortcut: Option<usize>,
+    rail: Option<(rune::Color, bool)>,
     slot_breaks: Option<SlotBreaks>,
     ctx: StripCtx<'a>,
 ) -> TabItem<'a, App> {
@@ -405,7 +411,8 @@ pub(super) fn item<'a>(
     });
     // The routed session's, Settings open over it or not: Interface layout switches there.
     let active = meta.routed;
-    let flight = active.then(|| active_flight(&uid, meta.on_shelf));
+    let flight = active.then(|| active_flight(&uid));
+    let heard = if draft { None } else { s.session_browser_heard(&t.server, &t.id) };
     let has_draft = meta.has_draft && !editing;
     let slot_pal = *p;
     // Bypass per-tab slot caching while inline-editing, actively dragging, or when non-empty
@@ -416,9 +423,12 @@ pub(super) fn item<'a>(
     let can_memo_slot = !editing && !drag_active && slot_breaks.is_some();
     let slot_ver = can_memo_slot.then(|| {
         let mut h = DefaultHasher::new();
+        if let Some((color, last)) = rail {
+            ([color.r, color.g, color.b, color.a].map(f32::to_bits), last).hash(&mut h);
+        }
         (
             (uid.as_str(), t.server.as_str(), is_active, is_adjacent_to_active, prev_is_active, mark, display_mark, muted, has_draft, unread),
-            (face.title.as_ref(), drag_active, ctx.drag_pressed, marked, active, flight.as_deref()),
+            (face.title.as_ref(), drag_active, ctx.drag_pressed, marked, active, flight.as_deref(), heard),
             (strip_key, ctx.vertical, index, tab_index, ctx.count, ctx.viewport_bits, ctx.width_lock_bits, ctx.nav_ids_ver, ctx.order_ver, prev_id, slot_breaks),
             (ctx.pal_key, ctx.icons_ver, ctx.scale_bits, ctx.locale_id),
             (draft, hide_avatar, shortcut, show_hints, project_key, fallback_name),
@@ -442,6 +452,7 @@ pub(super) fn item<'a>(
             (draft, hide_avatar, draft && is_active, shortcut, show_hints),
             project_key,
             fallback_name,
+            heard,
         );
         let av = rune::memo(av_key.as_str(), av_ver, || {
             let built = match (draft, hide_avatar) {
@@ -455,7 +466,12 @@ pub(super) fn item<'a>(
                     crate::icons::tab_badge(s, p, face.project, name, shortcut, show_hints)
                 }
             };
-            built.key(av_key.clone())
+            // While you hear one of its pages, the speaker takes the avatar's 16 pt place inside
+            // the pill, where the strip already lays the title out around it.
+            match heard {
+                Some(id) => sidebar::pins::speaker_mark(p, id).key(av_key.clone()),
+                None => built.key(av_key.clone()),
+            }
         });
         item.avatar(av)
     } else {
@@ -466,6 +482,13 @@ pub(super) fn item<'a>(
     }
     let (count, vertical, hover_none) = (ctx.count, ctx.vertical, ctx.hover_none);
     item.decorate(move |slot, density| {
+        // Each slot spans half the inter-tab gap so the rail follows shrink and scroll.
+        let slot = if let Some((color, last)) = rail {
+            slot.child(el().pin(Some(-3.0), None, Some(if last { 2.0 } else { -3.0 }), Some(0.0))
+                .h(2.0).fill(color).a11y_hidden())
+        } else {
+            slot
+        };
         if let Some(ver) = slot_ver {
             let slot_key = format!("t-{}", nav_ids[index]);
             // Pre-apply `aria_tab` attributes inside the memo so `built.root` matches the
