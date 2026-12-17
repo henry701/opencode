@@ -18,6 +18,7 @@ import {
   Clock,
   Context,
   DateTime,
+  Duration,
   Effect,
   Equal,
   Exit,
@@ -62,6 +63,10 @@ export type Settings = {
   keep: number
   /** Summarize in the background as the context nears the threshold, so automatic compaction can swap it in. */
   background: boolean
+  /** How long after the last response to prepare an idle summary. Unset uses 90% of the cache lifetime. */
+  idleAfter?: Duration.Duration
+  /** Minimum prompt context fill, as a share such as "50%" or tokens, for an idle summary. Unset uses 200k tokens. */
+  idleMinContext?: number | string
 }
 
 export type Editor = {
@@ -342,8 +347,17 @@ export const layer = Layer.effect(
       const anchor = context.messages.findLast((message) => message.type === "assistant")
       if (!anchor?.tokens || !hasMeasuredPrompt(anchor, context.model.ref)) return
       if (anchor.model.id !== context.model.ref.id || anchor.model.variant !== context.model.ref.variant) return
-      if (promptTokens(anchor.tokens) < 200_000) return
       if (!(yield* flags.enabled("idle_compaction"))) return
+      const prompt = promptTokens(anchor.tokens)
+      const minContext = state.get().idleMinContext
+      if (minContext === undefined) {
+        if (prompt < 200_000) return
+      } else if (typeof minContext === "number") {
+        if (prompt <= minContext) return
+      } else {
+        const window = inputWindow(context.model.limit)
+        if (window <= 0 ? prompt < 200_000 : prompt * 100 <= window * Number.parseFloat(minContext)) return
+      }
       if ((yield* SessionBackground.outstanding(jobs, store, context.session.id)).length) return
       return anchor.id
     })
@@ -460,7 +474,9 @@ export const layer = Layer.effect(
       const id = yield* idleAnchor(context)
       if (!id) return
       const start = lifetime ? request.started : yield* Clock.currentTimeMillis
-      return { id, start: start + ttl * 0.9, expires: start + ttl }
+      const configured = state.get().idleAfter
+      const delay = configured === undefined ? ttl * 0.9 : Duration.toMillis(configured)
+      return { id, start: start + delay, expires: start + ttl }
     })
 
     const prepareIdle = Effect.fnUntraced(function* (context: SessionContext.Loaded, window: IdleWindow) {

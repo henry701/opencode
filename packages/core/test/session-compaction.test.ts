@@ -42,7 +42,7 @@ import { AbsolutePath } from "@opencode/core/schema"
 import { Money } from "@opencode/schema/money"
 import { Skill } from "@opencode/schema/skill"
 import { Shell } from "@opencode/schema/shell"
-import { DateTime, Deferred, Effect, Fiber, Layer, Schema, Stream, Tracer } from "effect"
+import { DateTime, Deferred, Duration, Effect, Fiber, Layer, Schema, Stream, Tracer } from "effect"
 import { TestClock } from "effect/testing"
 import { asc, eq, inArray, sql } from "drizzle-orm"
 import { testEffect } from "./lib/effect"
@@ -1436,6 +1436,38 @@ idleTests.effect("idle compaction cancels the pending request on activity", () =
     expect(yield* resume()).toBeFalse()
     yield* TestClock.adjust("1 minute")
     expect(requests).toHaveLength(0)
+  }),
+)
+
+idleTests.effect("idle compaction honors a configured idle delay before the cache lifetime", () =>
+  Effect.gen(function* () {
+    const { compaction, prepare } = yield* idleFixture(200_000, 49)
+    yield* compaction.transform((editor) => editor.configure({ idleAfter: Duration.minutes(50) }))
+    yield* prepare()
+    yield* TestClock.adjust("59 seconds")
+    expect(requests).toHaveLength(0)
+    yield* TestClock.adjust("1 second")
+    expect(requests).toHaveLength(1)
+  }),
+)
+
+idleTests.effect("idle compaction requires more than the configured context share", () =>
+  Effect.gen(function* () {
+    const { compaction, prepare } = yield* idleFixture(500_000, 53)
+    yield* compaction.transform((editor) => editor.configure({ idleMinContext: "50%" }))
+    yield* prepare()
+    yield* TestClock.adjust("2 minutes")
+    expect(requests).toHaveLength(0)
+  }),
+)
+
+idleTests.effect("idle compaction runs when the prompt exceeds the configured context share", () =>
+  Effect.gen(function* () {
+    const { compaction, prepare } = yield* idleFixture(500_001, 53)
+    yield* compaction.transform((editor) => editor.configure({ idleMinContext: "50%" }))
+    yield* prepare()
+    yield* TestClock.adjust("2 minutes")
+    expect(requests).toHaveLength(1)
   }),
 )
 

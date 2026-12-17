@@ -38,7 +38,7 @@ export const registry = {
   opencode_api:
     'Let Code Mode scripts call the OpenCode HTTP API with fetch("opencode:///api/..."), in-process and already signed in, with calls checked as the equivalent opencode api shell command. On by default in local builds, off by default in dev builds, and unavailable in releases.',
   idle_compaction:
-    "Prepare a summary for idle sessions with at least 200k input tokens before the prompt cache expires and use it on a cold resume. Off by default in every build.",
+    "Prepare a summary for idle sessions before the prompt cache expires and use it on a cold resume; thresholds are configurable under compaction.idle. Off by default in every build.",
   compaction_jobs:
     "List a session's subagents, with their session IDs, and its running background jobs in its compaction checkpoints, so the agent can still continue or account for them after compacting.",
   sqlite_fts:

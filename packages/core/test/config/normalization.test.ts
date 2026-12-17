@@ -577,6 +577,16 @@ describe("ConfigNormalize", () => {
       expect(result.encoded.compaction).toBeUndefined()
       expect(result.diagnostics.map((item) => [item.kind, item.path])).toEqual([["invalid", ["compaction", "buffer"]]])
     }
+
+    expect(
+      normalized({ compaction: { idle: { after: "50 minutes", min_context: "50%" } } }).encoded.compaction,
+    ).toEqual({ idle: { after: "3000000 millis", min_context: "50%" } })
+    const invalidIdle = normalized({ compaction: { idle: { after: "soon", min_context: "100%" } } })
+    expect(invalidIdle.encoded.compaction).toBeUndefined()
+    expect(invalidIdle.diagnostics.map((item) => [item.kind, item.path])).toEqual([
+      ["invalid", ["compaction", "idle", "after"]],
+      ["invalid", ["compaction", "idle", "min_context"]],
+    ])
   })
 
   test("distinguishes empty, mixed, and wholly malformed enabled provider lists", () => {

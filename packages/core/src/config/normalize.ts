@@ -443,6 +443,23 @@ function normalizeCompaction(
     : undefined
   const buffer = prefer(legacyBuffer, nativeBuffer, ["compaction", "buffer"], diagnostics)
   if (buffer !== undefined) result.buffer = buffer
+  if (own(input.compaction, "idle")) {
+    if (!isRecord(input.compaction.idle)) invalid(["compaction", "idle"], diagnostics)
+    else {
+      const idle: Record<string, unknown> = {}
+      for (const key of ["after", "min_context"] as const) {
+        if (!own(input.compaction.idle, key)) continue
+        const value = decodeEncoded(
+          ConfigCompaction.Idle.fields[key],
+          input.compaction.idle[key],
+          ["compaction", "idle", key],
+          diagnostics,
+        )
+        if (value !== undefined) idle[key] = value
+      }
+      if (Object.keys(idle).length || Object.keys(input.compaction.idle).length === 0) result.idle = idle
+    }
+  }
   if (Object.keys(result).length || !Object.keys(input.compaction).length) encoded.compaction = result
 }
 
