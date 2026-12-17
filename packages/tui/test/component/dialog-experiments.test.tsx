@@ -15,11 +15,11 @@ import { emptyThemeSource } from "../fixture/fixture"
 import { TestTuiContexts } from "../fixture/tui-environment"
 import { createTuiResolvedConfig } from "../fixture/tui-runtime"
 
-// Each row is a rule: on in local and dev builds, then all_flags, the config, OPENCODE_FLAGS, a later entry winning.
+// Each row is a rule: on in local builds (off by default in dev builds), then all_flags, the config, OPENCODE_FLAGS, a later entry winning.
 // Toggling writes the opposite of the shown value, unless OPENCODE_FLAGS decides it, which no setting overrides.
 test.each([
   ["local", {}, "", true, false],
-  ["dev", {}, "todo", true, false],
+  ["dev", {}, "todo", false, false],
   ["latest", {}, "", false, false],
   ["latest", { all_flags: true }, "", true, false],
   ["local", { all_flags: true, rich_media: false }, "", false, false],

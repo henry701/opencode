@@ -30,7 +30,7 @@ import { languageModel } from "../../ai/test/lib/model"
 const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 const pngHash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
 
-const runChannel = (channel: "dev" | "latest") =>
+const runChannel = (channel: "dev" | "latest", overrides?: string) =>
   Effect.gen(function* () {
     const dir = yield* tmpdirScoped(`opencode-flag-channel-${channel}-`)
     const location = Location.Ref.make({ directory: AbsolutePath.make(dir.path) })
@@ -106,13 +106,13 @@ const runChannel = (channel: "dev" | "latest") =>
       blobs,
       userFiles: userRow && "files" in userRow.data ? userRow.data.files : undefined,
     }
-  }).pipe(Effect.provideService(Flag.Overrides, undefined), Effect.scoped)
+  }).pipe(Effect.provideService(Flag.Overrides, overrides), Effect.scoped)
 
-it.live("enables media_blob by default on dev builds", () =>
+it.live("keeps media_blob off by default on dev builds", () =>
   Effect.gen(function* () {
     expect(yield* runChannel("dev")).toEqual({
-      blobs: [{ hash: pngHash }],
-      userFiles: [{ uri: SessionStored.ref(pngHash), mime: "image/png", name: "shot.png", source: { type: "inline" } }],
+      blobs: [],
+      userFiles: [{ data: pngBase64, mime: "image/png", name: "shot.png", source: { type: "inline" } }],
     })
   }),
 )
@@ -122,6 +122,15 @@ it.live("keeps media_blob off by default on latest builds", () =>
     expect(yield* runChannel("latest")).toEqual({
       blobs: [],
       userFiles: [{ data: pngBase64, mime: "image/png", name: "shot.png", source: { type: "inline" } }],
+    })
+  }),
+)
+
+it.live("enables media_blob on a dev build when opted in", () =>
+  Effect.gen(function* () {
+    expect(yield* runChannel("dev", "media_blob")).toEqual({
+      blobs: [{ hash: pngHash }],
+      userFiles: [{ uri: SessionStored.ref(pngHash), mime: "image/png", name: "shot.png", source: { type: "inline" } }],
     })
   }),
 )

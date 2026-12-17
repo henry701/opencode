@@ -50,7 +50,7 @@ const instances = makeGlobalNode({
         { idleTimeToLive: Duration.infinity },
       )
       const bindings: LayerNode.Replacements = [
-        App.node.replace(App.configured({ channel: "dev" })),
+        App.node.replace(App.configured({ channel: "local" })),
         Global.node.replace(Layer.succeed(Global.Service, global)),
         offlineModels,
         ConfigPluginSource.node.replace(

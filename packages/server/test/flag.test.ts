@@ -30,18 +30,18 @@ const request = (input: { channel: "dev" | "latest"; overrides?: string; project
     return { status: response.status, body: yield* Effect.promise(() => response.json()), project }
   })
 
-it.live("reports full_codemode on by default in dev builds", () =>
+it.live("reports experimental flags off by default in dev builds", () =>
   Effect.gen(function* () {
     const result = yield* request({ channel: "dev" })
     expect(result.status).toBe(200)
     expect(result.body).toEqual({
       location: expect.objectContaining({ directory: result.project }),
       data: {
-        full_codemode: true,
-        mcp_apps: true,
+        full_codemode: false,
+        mcp_apps: false,
         env_secrets: false,
-        sidebar_multi_select: true,
-        no_project: true,
+        sidebar_multi_select: false,
+        no_project: false,
       },
     })
   }),
@@ -73,10 +73,10 @@ it.live("follows the project's opencode.json", () =>
     })
     expect(off.body.data).toEqual({
       full_codemode: false,
-      mcp_apps: true,
+      mcp_apps: false,
       env_secrets: false,
-      sidebar_multi_select: true,
-      no_project: true,
+      sidebar_multi_select: false,
+      no_project: false,
     })
   }),
 )
@@ -98,10 +98,10 @@ it.live("lets OPENCODE_FLAGS override config", () =>
     })
     expect(off.body.data).toEqual({
       full_codemode: false,
-      mcp_apps: true,
+      mcp_apps: false,
       env_secrets: false,
-      sidebar_multi_select: true,
-      no_project: true,
+      sidebar_multi_select: false,
+      no_project: false,
     })
   }),
 )

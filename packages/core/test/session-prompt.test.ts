@@ -144,7 +144,7 @@ const harness = (channel?: string) =>
     ),
   )
 const it = harness()
-const devIt = harness("dev")
+const localIt = harness("local")
 const sessionID = Session.ID.make("ses_prompt_test")
 const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 const messageID = SessionMessage.ID.create()
@@ -696,7 +696,7 @@ describe("Session.prompt", () => {
     }),
   )
 
-  devIt.effect("admits and imports media into blobs by default on a dev-channel server with no config", () =>
+  localIt.effect("admits and imports media into blobs by default on a local-channel server with no config", () =>
     Effect.gen(function* () {
       yield* setup
       const { db } = yield* Database.Service

@@ -26,7 +26,7 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
       description:
         ConfigFlag.optInOnly.has(key) || ConfigFlag.localOnly.has(key)
           ? description
-          : `${description} Defaults to on in local and dev builds and off in releases.`,
+          : `${description} Defaults to on in local builds and off in dev and release builds.`,
     }),
   ),
   video_generate: Schema.Union([

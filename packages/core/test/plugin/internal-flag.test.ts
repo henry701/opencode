@@ -48,7 +48,7 @@ const instances = Layer.effect(
       { idleTimeToLive: Duration.infinity },
     )
     const bindings: LayerNode.Replacements = [
-      App.node.replace(App.configured({ channel: "dev" })),
+      App.node.replace(App.configured({ channel: "local" })),
       Global.node.replace(tempGlobalLayer),
       offlineModels,
       ConfigPluginSource.node.replace(
@@ -89,7 +89,7 @@ const it = testEffect(
 )
 
 describe("PluginInternal flags", () => {
-  it.live("turns flagged built-in tools on for a dev-channel server with no config while keeping todo off", () =>
+  it.live("turns flagged built-in tools on for a local-channel server with no config while keeping todo off", () =>
     Effect.gen(function* () {
       const directory = yield* tmpdirScoped()
       const locations = yield* LocationServiceMap.Service

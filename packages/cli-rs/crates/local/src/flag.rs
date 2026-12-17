@@ -38,9 +38,9 @@ pub fn enabled(
 }
 
 /// `flagState`: whether the flag is on, and what decided it. `OPENCODE_FLAGS` (`key` or `-key`, then `all`), then
-/// `experimental.<key>`, then `experimental.all_flags`, then on in `local` and `dev` builds. An opt-in-only flag skips
-/// `all`, `all_flags` and the build default, so only its own name turns it on, and a local-only flag is off outside
-/// local and dev builds whatever sets it.
+/// `experimental.<key>`, then `experimental.all_flags`, then on in `local` builds only (dev builds opt in per key).
+/// An opt-in-only flag skips `all`, `all_flags` and the build default, so only its own name turns it on, and a
+/// local-only flag is unavailable outside local and dev builds whatever sets it.
 pub fn state(
     key: &str,
     experimental: Option<&IndexMap<String, bool>>,
@@ -49,7 +49,7 @@ pub fn state(
 ) -> (bool, Source) {
     debug_assert!(FLAGS.contains(&key), "{key} is not a feature flag");
     let local = on_by_default(channel);
-    if LOCAL_ONLY.contains(&key) && !local {
+    if LOCAL_ONLY.contains(&key) && !matches!(channel, "local" | "dev") {
         return (false, Source::Default);
     }
     let opt_in = OPT_IN_ONLY.contains(&key);
@@ -66,9 +66,9 @@ pub fn state(
     }
 }
 
-/// `ConfigFlag.onByDefault`: a release or a branch preview keeps flags off, so none turns on by accident.
+/// `ConfigFlag.onByDefault`: only a local build turns flags on by default; dev and other builds opt in per key.
 pub fn on_by_default(channel: &str) -> bool {
-    matches!(channel, "local" | "dev")
+    channel == "local"
 }
 
 /// `ConfigFlag.overrides`: a comma-separated list such as `schedules,-media_blob`, as each key's setting; a leading `-`
