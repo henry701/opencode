@@ -68,14 +68,10 @@ impl Tip {
         }
     }
 
-    /// Desktop has no local install check for the phone app.
-    /// Matches `packages/app/src/tips/model.ts` (`#64583` suppresses Hex on `(hover: none)` devices).
-    fn applies(self, installed: &Installed) -> bool {
-        match self {
-            Tip::Browse => !installed.browse,
-            Tip::Hex => !installed.touch && installed.hex == Some(false),
-            Tip::Mobile => !installed.touch && !cfg!(target_arch = "wasm32"),
-        }
+    /// Fork patch: no Anomaly promotional tip becomes eligible. The upstream pacing and
+    /// scenes' `force` path stay intact, so future upstream tip additions stay suppressed too.
+    fn applies(self, _installed: &Installed) -> bool {
+        false
     }
 }
 
