@@ -84,8 +84,6 @@ pub struct State {
     pub server: servers::Scope,
     /// Preferences' Timeline section.
     pub timeline: timeline::State,
-    /// New navigation Sessions to show custom days input.
-    pub nav_show_days: TextEdit,
     /// A project's own pages.
     pub project: project::State,
     /// Explicit save state machine for the server-backed Settings › Experimental › MCP Apps toggle.
@@ -113,7 +111,6 @@ impl State {
         self.project.name.focused = false;
         self.project.startup.focused = false;
         self.project.rename.focused = false;
-        self.nav_show_days.focused = false;
         self.secrets.blur();
     }
 }
@@ -141,9 +138,6 @@ pub fn show_page(host: &mut dyn SettingsHost, page: Page) {
     };
     if host.settings_pages().page == Page::Appearance {
         appearance::commit_terminal_font_on_leave(host);
-    }
-    if host.settings_pages().page == Page::General {
-        sidebar_nav::commit_show_days_on_leave(host);
     }
     let was_confirm = matches!(host.settings_pages().accounts, providers::Accounts::Confirm(_));
     let _ = host.settings_pages_mut().accounts.step(providers::Event::Close);
@@ -177,9 +171,6 @@ pub fn show_page(host: &mut dyn SettingsHost, page: Page) {
         }
         Page::Extensions => {
             extensions::load(host);
-        }
-        Page::General if host.settings().new_navigation.enabled => {
-            sidebar_nav::sync_show_days_field(host);
         }
         Page::Appearance => {
             let fields = appearance::Fields::from(host.settings());
@@ -258,7 +249,7 @@ pub fn header_with(p: &Pal, title: &str, description: &str, actions: Option<El>)
                 .shrink()
                 .min_w(0.0)
                 .gap(4.0)
-                .child(text(title.to_owned()).font(TITLE).color(p.text))
+                .child(text(title.to_owned()).role("heading").level(1).font(TITLE).color(p.text))
                 // `SettingsLayout` draws no description line for a page without one (a plugin's).
                 .children((!description.is_empty()).then(|| text(description.to_owned()).font(DESCRIPTION).color(p.muted).w_full().wrap())),
         )
@@ -276,7 +267,7 @@ pub fn section(p: &Pal, key: &str, title: Option<&str>, content: El) -> El {
         .key(key.to_owned())
         .w_full()
         .gap(16.0)
-        .children(title.map(|t| text(t.to_owned()).font(NAME).color(p.text)))
+        .children(title.map(|t| text(t.to_owned()).role("heading").level(2).font(NAME).color(p.text)))
         .child(content)
 }
 
@@ -473,7 +464,7 @@ pub(crate) fn filter_page_key(s: &mut dyn SettingsHost, ev: &KeyEvent, tx: &mut 
     }
     let st = s.settings_pages();
     let any_focused = st.search.focused || st.projects.filter.focused || st.shortcuts.filter.focused || st.find.query.focused;
-    if any_focused || st.shortcuts.capture.is_capturing() {
+    if any_focused || st.shortcuts.capture.is_capturing() || st.shortcuts.capture.is_conflicting() {
         return false;
     }
     let f = match st.page {
@@ -531,7 +522,8 @@ pub(crate) fn filter_field_with<H: SettingsHost + 'static>(p: &Pal, key: &str, p
     let input = filter_input_face(p, key, placeholder, edit)
         .on_edit(move |s: &mut H| field(s.settings_pages_mut()))
         .on_input_change(|_: &mut H, tx: &mut Tx| tx.instant())
-        .on_input_key(move |s: &mut H, ev, tx| filter_field_escape(s, field, ev, tx));
+        .on_input_key(move |s: &mut H, ev, tx| filter_field_escape(s, field, ev, tx))
+        .on_focus_change(|s: &mut H, focused, tx| { if focused { shortcuts::cancel_on_input_focus(s, tx); } });
     filter_box(p, key, edit.focused, typed, input, clear, trailing)
 }
 
