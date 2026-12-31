@@ -99,10 +99,10 @@ const NIX_MACOS_BUNDLE_ID_TAG: &[u8] = b"<string>ai.opencode.desktop.nix</string
 #[cfg(target_os = "macos")]
 const INFO_PLIST_MAX_BYTES: u64 = 16 * 1024;
 
-/// True when `OPENCODE_DISABLE_AUTOUPDATE` is set to `1` or `true` (case-insensitive),
-/// matching `packages/cli/src/services/updater.ts`.
+/// True when DO_NOT_TRACK or `OPENCODE_DISABLE_AUTOUPDATE=1|true` disables update checks.
 pub(crate) fn env_autoupdate_disabled() -> bool {
-    env("OPENCODE_DISABLE_AUTOUPDATE").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+    browser_policy::tracking::do_not_track()
+        || env("OPENCODE_DISABLE_AUTOUPDATE").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
 }
 
 #[cfg(unix)]

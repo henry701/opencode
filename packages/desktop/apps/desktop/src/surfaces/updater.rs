@@ -279,7 +279,7 @@ fn parse_bool_pref(raw: &str) -> Option<bool> {
     }
 }
 
-/// Syncs `plugin.updater` / `autoCheck` (`{"enabled": bool}` or bool, default `true`) into
+/// Syncs `plugin.updater` / `autoCheck` (`{"enabled": bool}` or bool, default `false`) into
 /// `opencode_feature_updater::set_auto_check` whenever the store version changes
 /// (`packages/gui-plugins/src/updater/main.ts:33-40`, `opencode#68277`).
 #[cfg(not(target_arch = "wasm32"))]
@@ -298,7 +298,7 @@ pub(crate) fn sync_auto_check_pref() {
     }
     let enabled = crate::plugin_host::stores::text("updater", "plugin.updater", "autoCheck")
         .and_then(|raw| parse_bool_pref(&raw))
-        .unwrap_or(true);
+        .unwrap_or(false);
     opencode_feature_updater::set_auto_check(enabled);
 }
 

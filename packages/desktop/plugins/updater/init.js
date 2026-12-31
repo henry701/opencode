@@ -34,7 +34,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const Theme = ctx.GetService("Theme");
     const Commands = ctx.GetService("Commands");
     const releaseNotes = Store.Value("releaseNotes", { enabled: true });
-    const autoCheck = Store.Value("autoCheck", { enabled: true });
+    const autoCheck = Store.Value("autoCheck", { enabled: false });
     const installOnQuit = Store.Value("installOnQuit", { enabled: false });
     const seen = Store.Value("seen", {});
     const changed = ctx.CreateSignal();
@@ -275,7 +275,7 @@ module.exports = plugin.defineWindow((ctx) => {
             const updaterDisabled = state == null || state.phase === "disabled";
             const showInstallOnQuit = canInstallOnQuit(state);
             const installOnQuitDisabled = updaterDisabled || state.phase === "download-required";
-            const autoCheckOn = boolPref(autoCheck.Get(), true);
+            const autoCheckOn = boolPref(autoCheck.Get(), false);
             const quitOn = boolPref(installOnQuit.Get(), false);
             return v.Memo(
                 "updates",

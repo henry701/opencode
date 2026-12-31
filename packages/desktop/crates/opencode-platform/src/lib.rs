@@ -18,6 +18,7 @@ pub mod telemetry;
 pub mod wall;
 pub mod web_fetch;
 
+pub use browser_policy::tracking;
 pub use host::{PlatformInfo, PlatformPaths};
 pub use storage::{DocLookup, StoragePort};
 pub use wall::wall_ms;

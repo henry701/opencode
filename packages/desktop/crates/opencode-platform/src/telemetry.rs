@@ -1,7 +1,7 @@
 //! OpenTelemetry traces for a local Motel: OTLP/HTTP JSON to 127.0.0.1 only, posted by one
 //! background thread. The UI thread only pushes finished spans onto a channel; when nothing
 //! listens the batch is dropped. Attributes carry ids, counts, sizes and timings, never
-//! message text or image data. `OPENCODE_RUNE_OTEL=0` turns it off; tests send only with `=1`.
+//! message text or image data. Off by default in this fork; `OPENCODE_RUNE_OTEL=1` explicitly opts in, and DO_NOT_TRACK wins.
 //! On `wasm32` targets OTLP trace recording compiles down to zero-cost no-ops without linking
 //! `otlp-lite`, spawning background threads, or opening loopback sockets; only [`note_read`] /
 //! [`take_read`] remain active because the page worker reads [`Read::bytes`] for session page
@@ -122,10 +122,10 @@ mod native {
         otlp_lite::on()
     }
 
-    /// `OPENCODE_RUNE_OTEL`, read once at launch: every recorded span asks (`on`).
+    /// `OPENCODE_RUNE_OTEL=1`, read once at launch: every recorded span asks (`on`).
     pub fn enabled() -> bool {
         static ENABLED: OnceLock<bool> = OnceLock::new();
-        *ENABLED.get_or_init(|| std::env::var_os("OPENCODE_RUNE_OTEL").is_none_or(|v| v != "0"))
+        *ENABLED.get_or_init(|| browser_policy::tracking::opt_in("OPENCODE_RUNE_OTEL"))
     }
 
     /// Correlate a lost reply with server admission without recording prompt text or raw URLs.

@@ -7,6 +7,7 @@ import { FetchHttpClient } from "effect/http"
 import { OtlpExporter, OtlpSerialization } from "effect/observability"
 import { Logging } from "./observability/logging.js"
 import { Otlp } from "./observability/otlp.js"
+import { Tracking } from "./tracking.js"
 
 export const Options = Schema.Struct({
   endpoint: Schema.optional(Schema.String),
@@ -33,7 +34,7 @@ export function layer(
     Layer.orDie,
     Layer.merge(Layer.succeed(References.MinimumLogLevel, Logging.minimumLogLevel())),
   )
-  if (!options.endpoint) return local
+  if (!options.endpoint || Tracking.doNotTrack()) return local
   const logs = Logger.layer(
     [...Logging.loggers(app.channel === "local", app.channel), ...Otlp.loggers(options, app)],
     { mergeWithExisting: false },

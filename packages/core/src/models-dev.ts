@@ -916,6 +916,19 @@ const Cache = Schema.Struct({
 })
 const defaultSource = "https://models.opencode.ai"
 
+const defaultRefreshInterval = Duration.minutes(60)
+
+function refreshInterval() {
+  const raw = process.env.OPENCODE_MODELS_FETCH_INTERVAL?.trim()
+  if (!raw) return defaultRefreshInterval
+  const match = /^(\d+(?:\.\d+)?)(ms|s|m|h)?$/i.exec(raw)
+  if (!match) return defaultRefreshInterval
+  const amount = Number(match[1])
+  const unit = match[2]?.toLowerCase() ?? "s"
+  const ms = unit === "ms" ? amount : unit === "s" ? amount * 1_000 : unit === "m" ? amount * 60_000 : amount * 3_600_000
+  return Number.isFinite(ms) && ms >= 1_000 ? Duration.millis(Math.floor(ms)) : defaultRefreshInterval
+}
+
 // The experimental v2 API, limited to the model types opencode keeps, with the hidden OpenAI subscription lists included.
 export const catalogPath = `/experimental/v2.0/api.json?type=${TYPES.join(",")}&include=${OPENAI_SUBSCRIPTIONS.join(",")}`
 
@@ -1080,7 +1093,8 @@ export const layer = (options?: Options) =>
       const userAgent = App.useragent(app)
       const key = cacheKey(source)
       const metaKey = `${key}:meta`
-      const ttl = Duration.minutes(5)
+      // Fork: refresh hourly by default; OPENCODE_MODELS_FETCH_INTERVAL accepts ms/s/m/h (e.g. 30m, 1h).
+      const ttl = refreshInterval()
       const lock = Semaphore.makeUnsafe(1)
 
       // Free the multi-MB rows cached under earlier keys.

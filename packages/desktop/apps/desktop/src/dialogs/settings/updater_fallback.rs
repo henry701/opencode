@@ -97,7 +97,7 @@ fn release_notes_enabled() -> bool {
 fn auto_check_enabled() -> bool {
     crate::plugin_host::stores::text("updater", "plugin.updater", "autoCheck")
         .and_then(|raw| parse_bool_pref(&raw))
-        .unwrap_or(true)
+        .unwrap_or(false)
 }
 
 #[cfg(not(target_arch = "wasm32"))]

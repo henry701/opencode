@@ -14,6 +14,12 @@ use crate::transport::{
     is_sock_preserved, spawn_and_attach, try_attach_existing, wire_stream,
 };
 
+/// Fork: background engine metadata checks and silent downloads are opt-in, off by default;
+/// opening a page still downloads the engine when that explicit feature is used.
+fn background_fetch_enabled() -> bool {
+    browser_policy::tracking::opt_in("OPENCODE_ENABLE_ENGINE_PREFETCH")
+}
+
 impl BrowserHost {
     /// Nothing is looked for until a page needs the engine (`EngineStatus::Unchecked`), unless
     /// this build has no engine source, trust rule or binary override at all (`Fault::NotPublished`).
@@ -34,7 +40,7 @@ impl BrowserHost {
     /// and shows its progress. A source with no engine for this build is `NotPublished` before
     /// the first link is clicked, and is read again every hour.
     pub fn fetch_in_background(&self) {
-        if self.status() != EngineStatus::Unchecked || !crate::source::configured() {
+        if !background_fetch_enabled() || self.status() != EngineStatus::Unchecked || !crate::source::configured() {
             return;
         }
         rune::marks::mark("browser.engine.probe");
@@ -174,6 +180,9 @@ impl BrowserHost {
     /// downloads beside it, quietly, for its next start. Once a run; before that page, a launch
     /// that found its engine installed asked the source nothing.
     pub(crate) fn check_for_update_once(&mut self) {
+        if !background_fetch_enabled() {
+            return;
+        }
         let has_tabs = !self.tabs.is_empty();
         if !self.update_check.is_pending() || !has_tabs {
             return;

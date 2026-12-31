@@ -22,6 +22,7 @@ mod local_fs;
 mod local_path;
 mod osc8_display;
 pub mod preview;
+pub mod tracking;
 mod workspace_root;
 pub use app_links::{
     AppSchemeAction, AppSchemeSource, classify_app_link, is_confirmed_app_scheme_url,

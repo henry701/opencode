@@ -106,7 +106,7 @@ pub trait UpdaterHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
 }
 
 static CONFIG: OnceLock<UpdaterConfig> = OnceLock::new();
-pub(crate) static AUTO_CHECK_PREF: AtomicBool = AtomicBool::new(true);
+pub(crate) static AUTO_CHECK_PREF: AtomicBool = AtomicBool::new(false);
 pub(crate) static INSTALL_ON_QUIT_PREF: AtomicBool = AtomicBool::new(false);
 
 const DEFAULT_BUILD: BuildInfo = BuildInfo {
