@@ -75,7 +75,7 @@ pub(crate) fn about_others() -> u32 {
 
 /// The contributors past the 16 credited, as GitHub's contributor list's last page says.
 pub(super) fn about_other_contributors(s: &App) -> u32 {
-    if !crate::headless() && opencode_platform::tracking::opt_in("OPENCODE_ENABLE_ABOUT_CONTRIBUTORS") {
+    if !crate::headless() {
         ABOUT_ASKED.call_once(|| {
             let waker = (*s.waker).clone();
             opencode_kit::async_task::spawn_async("about-contributors", async move {
